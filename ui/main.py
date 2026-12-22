@@ -7,6 +7,7 @@ from ui.board_view import BoardView
 from ui.input_handler import InputHandler
 from ui.hud import HUD
 from ui.controller import GameController
+from ai.easy_player import easy_move
 
 
 WIDTH = 1100
@@ -55,7 +56,10 @@ def main():
 
     controller = GameController(
         state,
-        config
+        config,
+        ai_players={
+            "Easy": easy_move
+        }
     )
 
     running = True
