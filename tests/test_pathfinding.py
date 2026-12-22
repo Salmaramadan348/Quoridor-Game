@@ -53,4 +53,4 @@ board.add_wall((7, 4, "H"))
 
 assert shortest_path_len(board, 1) == 9
 
-print("[PASS] BFS finds an alternative path")
+print("Test 6 passed: BFS finds an alternative path")

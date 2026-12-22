@@ -9,6 +9,26 @@ class GameState(GameStateInterface):
                   player:int=1 , 
                   remaining_walls:dict[int,int]=None ,
                   game_winner:int=None):
+
+        # validation
+        if player not in (1, 2):
+            raise ValueError("Invalid player number.")
+
+        if remaining_walls is not None:
+            if (
+                set(remaining_walls) != {1, 2}
+                or any(
+                    not isinstance(count, int)
+                    or isinstance(count, bool)
+                    or not 0 <= count <= 10
+                    for count in remaining_walls.values()
+                )
+            ):
+                raise ValueError("Invalid remaining wall counts.")
+            
+            if game_winner not in (None, 1, 2):
+                raise ValueError("Invalid winner.")
+                
         # Initialize the game state 
         self.board = board.copy() if board is not None else Board()
         self._current_player = player
@@ -64,6 +84,9 @@ class GameState(GameStateInterface):
         return calculate_shortest_path(self.board, player)
 
     def walls_left(self, player: int) -> int: 
+        if player not in (1, 2):
+            raise ValueError("Invalid player number.")
+    
         return self.remaining_walls[player]
     
     def winner(self) -> int | None: 

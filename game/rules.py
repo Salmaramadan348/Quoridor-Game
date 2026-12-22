@@ -86,9 +86,9 @@ def get_legal_pawn_moves(board: Board, player: int) -> list[Position]:
                     if diag !=current_pos:
                         legal_moves.append(diag)
 
-                    elif col_diff!=0 and diagonal_row_diff !=0:
-                        if diag !=current_pos:
-                            legal_moves.append(diag)
+                elif col_diff!=0 and diagonal_row_diff !=0:
+                    if diag !=current_pos:
+                        legal_moves.append(diag)
 
     return legal_moves
 
