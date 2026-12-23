@@ -26,8 +26,8 @@ class GameState(GameStateInterface):
             ):
                 raise ValueError("Invalid remaining wall counts.")
             
-            if game_winner not in (None, 1, 2):
-                raise ValueError("Invalid winner.")
+        if game_winner not in (None, 1, 2):
+            raise ValueError("Invalid winner.")
                 
         # Initialize the game state 
         self.board = board.copy() if board is not None else Board()

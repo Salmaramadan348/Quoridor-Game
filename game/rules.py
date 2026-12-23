@@ -76,9 +76,9 @@ def get_legal_pawn_moves(board: Board, player: int) -> list[Position]:
 
         else:
             # If a straight jump isn't possible, check diagonal jumps.
-             opponent_neighbors = get_neighbors(board, opponent_pos)
+            opponent_neighbors = get_neighbors(board, opponent_pos)
              
-             for diag in opponent_neighbors:
+            for diag in opponent_neighbors:
                 diagonal_row_diff = diag[0] - opponent_pos[0]
                 diagonal_col_diff = diag[1] - opponent_pos[1]
 
