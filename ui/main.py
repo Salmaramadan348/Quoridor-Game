@@ -3,7 +3,8 @@ import sys
 import pygame
 
 from ui.menu import MainMenu
-from ui.board_view import BoardView, SidePanel
+from ui.board_view import BoardView
+from ui.hud import HUD
 from ui.input_handler import InputHandler
 from ui.controller import GameController
 from ai.easy_player import easy_move
@@ -37,7 +38,7 @@ class GameSession:
     def __init__(self, screen, config):
 
         self.board_view = BoardView(screen)
-        self.panel = SidePanel(screen)
+        self.hud = HUD(screen)
         self.input_handler = InputHandler(self.board_view)
 
         self.controller = GameController(
@@ -46,10 +47,48 @@ class GameSession:
             ai_players=AI_PLAYERS
         )
 
+    # Keyboard shortcuts for the history / game buttons
+    KEY_ACTIONS = {
+        pygame.K_n: "new",
+        pygame.K_z: "undo",
+        pygame.K_y: "redo",
+        pygame.K_s: "save",
+        pygame.K_l: "load",
+    }
+
     def new_game(self):
 
         self.controller.reset(create_game_state())
         self.input_handler.reset()
+
+    def run_action(self, action):
+        """Execute a button / shortcut action."""
+
+        controller = self.controller
+
+        if action in ("move", "wall"):
+            self.input_handler.set_mode(action)
+
+        elif action == "rotate":
+            self.input_handler.rotate()
+
+        elif action == "new":
+            self.new_game()
+
+        elif action == "undo":
+            if controller.undo():
+                self.input_handler.reset()
+
+        elif action == "redo":
+            if controller.redo():
+                self.input_handler.reset()
+
+        elif action == "save":
+            controller.save()
+
+        elif action == "load":
+            if controller.load():
+                self.input_handler.reset()
 
     def handle_event(self, event):
         """Return "quit", "menu" or None."""
@@ -57,30 +96,25 @@ class GameSession:
         if event.type == pygame.QUIT:
             return "quit"
 
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_n:
-            self.new_game()
+        if event.type == pygame.KEYDOWN and event.key in self.KEY_ACTIONS:
+            self.run_action(self.KEY_ACTIONS[event.key])
             return None
 
         # Side panel buttons
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
 
-            action = self.panel.get_action(
-                event.pos, self.input_handler.mode
+            action = self.hud.get_action(
+                event.pos,
+                self.input_handler.mode,
+                self.controller.can_undo(),
+                self.controller.can_redo()
             )
 
-            if action in ("move", "wall"):
-                self.input_handler.set_mode(action)
-
-            elif action == "rotate":
-                self.input_handler.rotate()
-
-            elif action == "new":
-                self.new_game()
-
-            elif action == "menu":
+            if action == "menu":
                 return "menu"
 
             if action is not None:
+                self.run_action(action)
                 return None
 
         # Board input (mouse and keyboard)
@@ -113,14 +147,16 @@ class GameSession:
             controller.is_wall_legal(preview) if preview else True
         )
 
-        self.panel.draw(
+        self.hud.draw(
             state.current_player(),
             {1: state.walls_left(1), 2: state.walls_left(2)},
             self.input_handler.mode,
             message=controller.message,
             winner=state.winner(),
             thinking=controller.ai_thinking,
-            names=controller.names()
+            names=controller.names(),
+            can_undo=controller.can_undo(),
+            can_redo=controller.can_redo()
         )
 
 

@@ -7,15 +7,24 @@ Speed notes (measured with Member 1's code):
   * The AI runs in a background thread, so the window never freezes while it thinks.
 """
 
+import os
 import threading
 import time
 
+from game.history import GameHistory
 from game.pathfinding import has_path
 from game.rules import get_legal_pawn_moves, is_valid_wall
+from game.save_load import load_game, save_game
 
 HUMAN_VS_COMPUTER = "Human vs Computer"
 AI_PLAYER = 2             # Player 1 (bottom) is the human, Player 2 (top) is the computer
 AI_MIN_DELAY = 0.4        # seconds, so an instant AI answer does not look like a glitch
+
+# One save slot, stored in the project folder (add savegame.json to .gitignore)
+SAVE_FILE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "savegame.json"
+)
 
 
 class _AIJob:
@@ -43,6 +52,9 @@ class GameController:
 
         self.state = game_state
         self.config = config
+
+        # Member 1's undo / redo stacks. self.state always equals history.current_state().
+        self.history = GameHistory(game_state)
 
         # difficulty name -> function(state) -> Move   (Easy / Medium / Hard)
         self.ai_players = ai_players or {}
@@ -167,12 +179,14 @@ class GameController:
             return False
 
         try:
-            # Member 1's apply() returns a NEW GameState.
-            self.state = self.state.apply(move)
+            # apply() returns a NEW GameState; the history keeps the old one for undo.
+            self.history.apply_move(move)
 
         except (ValueError, RuntimeError) as error:
             self.message = str(error)
             return False
+
+        self.state = self.history.current_state()
 
         self.message = ""
 
@@ -193,6 +207,93 @@ class GameController:
             return False
 
         return self.make_move(move)
+
+    # -------------------------------------------------
+    # Undo / Redo / Save / Load
+    # -------------------------------------------------
+
+    def _vs_computer(self):
+        return self.config["mode"] == HUMAN_VS_COMPUTER
+
+    def can_undo(self):
+        # Locked while the computer is thinking.
+        return bool(self.history.undo_stack) and not self.is_ai_turn()
+
+    def can_redo(self):
+        return bool(self.history.redo_stack) and not self.is_ai_turn()
+
+    def _history_changed(self, text):
+
+        self.state = self.history.current_state()
+        self.game_over = self.state.winner() is not None
+        self._job = None
+        self.message = text
+
+    def undo(self):
+        """Take back your last move. Against the computer its reply is taken back too,
+        so it is your turn again."""
+
+        if not self.can_undo():
+            return False
+
+        self.history.undo()
+
+        while (
+            self._vs_computer()
+            and self.history.current_state().current_player() == AI_PLAYER
+            and self.history.undo_stack
+        ):
+            self.history.undo()
+
+        self._history_changed("Move undone.")
+        return True
+
+    def redo(self):
+
+        if not self.can_redo():
+            return False
+
+        self.history.redo()
+
+        while (
+            self._vs_computer()
+            and self.history.current_state().current_player() == AI_PLAYER
+            and self.history.current_state().winner() is None
+            and self.history.redo_stack
+        ):
+            self.history.redo()
+
+        self._history_changed("Move redone.")
+        return True
+
+    def save(self):
+
+        try:
+            save_game(self.state, SAVE_FILE)
+
+        except OSError as error:
+            self.message = f"Could not save: {error.strerror}"
+            return False
+
+        self.message = "Game saved."
+        return True
+
+    def load(self):
+
+        try:
+            state = load_game(SAVE_FILE)
+
+        except FileNotFoundError:
+            self.message = "No saved game found."
+            return False
+
+        except (OSError, ValueError, KeyError, TypeError):
+            self.message = "The save file is damaged."
+            return False
+
+        self.history = GameHistory(state)      # undo history starts fresh
+        self._history_changed("Game loaded.")
+        return True
 
     # -------------------------------------------------
     # AI
@@ -259,6 +360,7 @@ class GameController:
     def reset(self, game_state):
 
         self.state = game_state
+        self.history = GameHistory(game_state)
         self.message = ""
         self.game_over = False
         self._job = None             # an old AI answer is simply never used
