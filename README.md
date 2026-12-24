@@ -1,168 +1,207 @@
 # Quoridor – AI Board Game
 
-A Python-based implementation of the classic **Quoridor** board game using Pygame, featuring Human vs Human and Human vs Computer game modes.
+A Python-based implementation of the classic **Quoridor** strategy board game using **Pygame**, featuring **Human vs Human** and **Human vs Computer** modes with three AI difficulty levels powered by classical Artificial Intelligence search algorithms.
 
-The project aims to implement the standard Quoridor rules and develop a computer opponent using classical Artificial Intelligence search algorithms, including Minimax, Alpha-Beta Pruning, and Iterative Deepening.
-
-**Course:** CSE472s – Artificial Intelligence  
+**Course:** CSE472s – Artificial Intelligence (Ain Shams University)  
 **Semester:** Fall 2026  
-**Project Status:** Under Development
+**Repository:** [https://github.com/Salmaramadan348/Quoridor-Game](https://github.com/Salmaramadan348/Quoridor-Game)  
+**Live Demo Video:** **[(https://drive.google.com/drive/u/0/folders/1j7WH8UvLSpEg2bUqBEZ6VD-2tFoiWkHW)]**
+
+---
 
 ## Project Overview
 
-Quoridor is a two-player strategy board game played on a 9×9 grid. Each player controls a pawn and attempts to reach the opposite side of the board before the opponent.
+Quoridor is a two-player strategy board game played on a 9×9 grid. Each player starts at the center of opposite edges (Player 1 at row 8, Player 2 at row 0) with 10 walls and attempts to reach any square on the opponent's starting row first.
 
-Players can either move their pawns or place walls to block the opponent's path. However, walls must be placed carefully because they cannot completely prevent either player from reaching their goal.
+On each turn, a player may either:
+1. **Move their pawn** orthogonally (or jump straight/diagonally over an adjacent opponent pawn), or
+2. **Place a 2-square wall** (horizontal or vertical) to hinder the opponent's progress, provided it does not overlap/cross an existing wall and **does not completely block either player's path** to their goal (verified via Breadth-First Search).
 
-This project focuses on building a playable version of the game and implementing AI opponents with different difficulty levels.
+---
 
-## Planned Features
+## Implemented Features
 
-The following features are planned for the project:
+- **Game Modes:** Human vs Human and Human vs Computer.
+- **AI Difficulty Levels:** Easy, Medium, and Hard.
+- **Complete Quoridor Rules:** Orthogonal moves, straight jumps, diagonal jumps (when blocked behind or at board edges), wall overlap/crossing checks, and BFS path-existence validation.
+- **Interactive Pygame GUI:** Main menu, valid pawn move highlights, live wall placement preview, turn indicator, remaining wall counters, status messages, and winner banner.
+- **Game Utilities:** Undo / Redo move history (`game/history.py`) and JSON Save / Load (`game/save_load.py`).
+- **Automated Experiments & Visualization:** Tournament runner, Alpha-Beta pruning node comparison, Hard AI search depth benchmark, evaluation weight sensitivity example, and Matplotlib plots.
 
-- Human vs Human mode.
-- Human vs Computer mode.
-- Three AI difficulty levels: Easy, Medium, and Hard.
-- Standard Quoridor movement and jumping rules.
-- Wall placement validation, including overlap and crossing prevention.
-- Path validation using Breadth-First Search (BFS).
-- Highlighting available pawn moves.
-- Wall placement preview.
-- Turn indicator and remaining wall counters.
-- Game messages and winner announcement.
-- Game reset functionality.
+---
 
 ## AI Design
 
-Three AI difficulty levels are planned:
+| Difficulty | Implementation | Key Parameters |
+|---|---|---|
+| **Easy** | Random legal move selection (`ai/easy_player.py`) | Uniform random choice over `legal_moves()` |
+| **Medium** | Fixed-depth Minimax (`ai/minimax.py`, `ai/medium_player.py`) | `depth = 3`, `max_wall_candidates = 6` |
+| **Hard** | Iterative Deepening + Alpha-Beta Pruning + Transposition Table + Move Ordering (`ai/iterative_deepening.py`, `ai/alphabeta.py`, `ai/hard_player.py`) | `time_limit = 2.0s`, `max_depth = 12`, `max_wall_candidates = 8` |
+| **Baselines** | Random AI & Greedy Shortest-Path AI (`ai/baselines.py`) | Used as benchmark opponents in experiments |
 
-| Difficulty | Planned Approach |
-|---|---|
-| Easy | Random legal moves or a greedy strategy based on the shortest path. |
-| Medium | Minimax with a fixed search depth of at least 3. |
-| Hard | Minimax with Alpha-Beta Pruning and Iterative Deepening, with a 2-second time limit per move. |
+### Evaluation Function (`ai/evaluation.py`, `ai/eval_config.py`)
 
-### Evaluation Function
+For non-terminal states, `evaluate(state, player)` computes a weighted linear combination from the target player's perspective:
 
-A custom evaluation function is planned to estimate the quality of game states.
+$$\text{score} = 10.0 \cdot \Delta\text{path} + 2.0 \cdot \Delta\text{walls} + 1.0 \cdot \Delta\text{mobility} + 1.0 \cdot \Delta\text{jump}$$
 
-The proposed evaluation features include:
+- **Shortest-Path Difference (`PATH_WEIGHT = 10.0`):** `shortest_path_len(opponent) - shortest_path_len(player)`
+- **Remaining Walls Difference (`WALL_WEIGHT = 2.0`):** `walls_left(player) - walls_left(opponent)`
+- **Mobility Difference (`MOBILITY_WEIGHT = 1.0`):** difference in number of legal pawn moves
+- **Jump Advantage (`JUMP_WEIGHT = 1.0`):** improvement in shortest path length from a legal jump
+- **Terminal Score (`WIN_SCORE = 100000.0`):** `+100000` for win, `-100000` for loss
 
-- Difference between the players' shortest path lengths.
-- Number of remaining walls.
-- Player mobility.
-- Distance after a jump.
+---
 
-The weights of these features will be tuned and evaluated through experiments.
-
-## Technologies
-
-The project is planned to use:
-
-- **Python:** Main programming language.
-- **Pygame:** Graphical user interface.
-- **BFS:** Path-finding and wall validation.
-- **Minimax:** Game-tree search.
-- **Alpha-Beta Pruning:** Search optimization.
-- **Iterative Deepening:** Time-limited search.
-- **Pytest:** Unit testing.
-- **Matplotlib:** Experimental results and visualizations.
-- **Git & GitHub:** Version control and collaboration.
-
-## Planned Project Structure
+## Project Structure
 
 ```text
-quoridor/
-├── core/          # Shared interfaces
-├── game/          # Board, rules, game state and path-finding
-├── ui/            # Pygame interface and controller
-├── ai/            # Evaluation and AI search algorithms
-├── experiments/   # AI tournaments and performance analysis
-├── tests/         # Unit tests
-├── results/       # Experimental results and plots
-├── report/        # Final project report
-├── assets/        # Fonts, colors and images
+Quoridor-Game/
+├── core/
+│   └── interfaces.py          # Frozen shared interfaces (Move, GameState)
+├── game/
+│   ├── board.py               # 9x9 board, pawns, walls
+│   ├── rules.py               # Pawn moves, jumps, wall validation
+│   ├── pathfinding.py         # BFS shortest path & path existence
+│   ├── game_state.py          # Copy-on-apply GameState implementation
+│   ├── history.py             # Undo / Redo stack
+│   └── save_load.py           # JSON save / load
+├── ui/
+│   ├── main.py                # Entry point & main game loop
+│   ├── menu.py                # Mode & AI difficulty selection menu
+│   ├── board_view.py          # Board, pawn, wall, and highlight rendering
+│   ├── input_handler.py       # Mouse & keyboard input handling
+│   ├── hud.py                 # Turn indicator, walls left, action buttons
+│   └── controller.py          # Connects GUI with GameState & background AI
+├── ai/
+│   ├── eval_config.py         # Tunable evaluation weights
+│   ├── evaluation.py          # Heuristic state evaluation
+│   ├── baselines.py           # Random & Greedy baseline players
+│   ├── easy_player.py         # Easy AI wrapper
+│   ├── minimax.py             # Fixed-depth Minimax
+│   ├── medium_player.py       # Medium AI wrapper
+│   ├── alphabeta.py           # Alpha-Beta pruning + node/prune counters
+│   ├── move_ordering.py       # Candidate wall filtering & move ordering
+│   ├── transposition_table.py # Zobrist/state-key transposition table
+│   ├── iterative_deepening.py # Time-limited iterative deepening (2s)
+│   └── hard_player.py         # Hard AI wrapper
+├── experiments/
+│   ├── tournament.py          # 50-game alternating matchups (CSV output)
+│   ├── pruning_stats.py       # Minimax vs Alpha-Beta node counts (CSV)
+│   ├── depth_stats.py         # Hard AI depth within 2s (CSV)
+│   ├── weight_example.py      # Evaluation weight sensitivity demo
+│   └── plots.py               # Matplotlib charts from CSV results
+├── tests/                     # Unit tests for rules, pathfinding, search, eval
+├── results/                   # Generated CSVs and PNG charts
+├── report/                    # Final project report (report/report.pdf)
 ├── README.md
 ├── requirements.txt
 └── .gitignore
 ```
 
+---
+
 ## Installation
 
-The project will require Python 3.10 or newer.
-
-After the repository and project files are available, the installation instructions will be:
+Requires **Python 3.10+**.
 
 ```bash
 git clone https://github.com/Salmaramadan348/Quoridor-Game.git
 cd Quoridor-Game
 
-python -m venv .venv
+python -m venv venv
 
 # Windows
-.venv\Scripts\activate
+venv\Scripts\activate
 
 # Linux / macOS
-source .venv/bin/activate
+source venv/bin/activate
 
 pip install -r requirements.txt
 ```
 
-## Running the Game
+---
 
-The application entry point is planned to be:
+## Running the Game
 
 ```bash
 python -m ui.main
 ```
 
-## Controls
-
-The following controls are planned for the game:
+### Controls
 
 | Action | Control |
 |---|---|
-| Move pawn | Left-click an available square |
-| Preview wall | Hover over a wall position |
-| Place wall | Left-click a valid wall position |
-| Change wall orientation | To be determined |
-| Reset game | Reset button in the GUI |
-
-*Controls may be updated during implementation.*
-
-## Testing and Experiments
-
-Testing and experimental evaluation are planned as part of the project.
-
-The planned experiments include:
-
-- AI tournament comparisons between Easy, Medium, and Hard.
-- Comparisons against Random and Greedy baseline players.
-- Measuring the effect of Alpha-Beta Pruning on the number of searched nodes.
-- Measuring the average search depth reached by the Hard AI.
-- Analyzing the effect of evaluation function weights on AI decisions.
-
-Experimental results, tables, and charts will be added after implementation and testing.
-
-## Screenshots and Demo
-
-Screenshots of the game interface and gameplay will be added after the GUI implementation.
-
-**Demo Video:** To be added after recording the completed game.
-
-## Team
-
-This project is developed by a team of 5 students as part of the CSE472s Artificial Intelligence course project at Ain Shams University.
-
-Team member names and IDs will be added here.
-
-## Project Report
-
-The final project report will document the system architecture, game implementation, AI algorithms, evaluation function, experimental results, and implementation challenges.
-
-The report will be added to the `report/` directory after completion.
+| Move pawn | Left-click a highlighted valid square |
+| Toggle Move / Wall mode | `W` key (or `M` / `Esc` to return to Move mode, or side panel button) |
+| Preview wall | Hover mouse over board in Wall mode |
+| Place wall | Left-click a valid wall preview |
+| Rotate wall orientation | `R` key, Right-click, Mouse wheel, or `H` / `V` keys |
+| New Game | `N` key or **New** button |
+| Undo / Redo | `Z` / `Y` keys or **Undo** / **Redo** buttons |
+| Save / Load Game | `S` / `L` keys or **Save** / **Load** buttons |
 
 ---
 
-**Course:** CSE472s – Artificial Intelligence  
-**Semester:** Fall 2026
+## Running Experiments & Plots
+
+All experiment scripts save their CSV and PNG outputs into `results/`:
+
+```bash
+# 1. Alpha-Beta pruning node count comparison (>= 20 positions)
+python -m experiments.pruning_stats
+
+# 2. Hard AI search depth benchmark (2-second limit)
+python -m experiments.depth_stats
+
+# 3. Automated AI tournament (50 games per matchup, alternating sides)
+python -m experiments.tournament
+
+# 4. Generate Matplotlib charts from results/*.csv
+python -m experiments.plots
+
+# 5. Evaluation weight change example
+python -m experiments.weight_example
+```
+
+---
+
+## Experimental Results
+
+### 1. Tournament Win Rates
+![Tournament Win Rates](results/tournament_winrates.png)
+
+### 2. Minimax vs. Alpha-Beta Pruning (Nodes Visited)
+![Pruning Comparison](results/pruning_nodes_comparison.png)
+
+### 3. Hard AI Search Depth Within 2 Seconds
+![Depth Distribution](results/depth_distribution.png)
+
+---
+
+## Screenshots & Demo Video
+
+- **Live Demo Video (3–5 minutes):** **[INSERT DEMO VIDEO LINK HERE]**
+
+> **Screenshots (Add GUI screenshots before final submission):**
+> - Main Menu: `[INSERT SCREENSHOT: assets/menu_screenshot.png]`
+> - Gameplay (Human vs AI with wall preview / move highlights): `[INSERT SCREENSHOT: assets/gameplay_screenshot.png]`
+> - Win Screen: `[INSERT SCREENSHOT: assets/win_screenshot.png]`
+
+---
+
+## Team Members
+
+| Role | Responsibility | Name | Student ID |
+|---|---|---|---|
+| **Member 1** | Game Engine (Rules & Path-finding) | `[Name]` | `[ID]` |
+| **Member 2** | GUI (Pygame) | `[Name]` | `[ID]` |
+| **Member 3** | Search Algorithms (Medium & Hard AI) | `[Name]` | `[ID]` |
+| **Member 4** | Evaluation Function & Easy AI | `[Name]` | `[ID]` |
+| **Member 5** | Experiments, Documentation & Repository | Aya Mohamed Mohamed Kamel | 2200716 |
+
+---
+
+## Project Report
+
+The complete 6–10 page project report is located at [`report/report.pdf`](report/report.pdf).
