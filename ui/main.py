@@ -8,6 +8,8 @@ from ui.input_handler import InputHandler
 from ui.hud import HUD
 from ui.controller import GameController
 from ai.easy_player import easy_move
+from ai.medium_player import medium_move
+from ai.hard_player import hard_move
 
 
 WIDTH = 1100
@@ -58,7 +60,9 @@ def main():
         state,
         config,
         ai_players={
-            "Easy": easy_move
+            "Easy": easy_move,
+            "Medium": medium_move,
+            "Hard": hard_move,
         }
     )
 

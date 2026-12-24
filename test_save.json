@@ -1,0 +1,25 @@
+{
+    "pawns": {
+        "1": [
+            7,
+            4
+        ],
+        "2": [
+            1,
+            4
+        ]
+    },
+    "walls": [
+        [
+            3,
+            3,
+            "H"
+        ]
+    ],
+    "current_player": 2,
+    "remaining_walls": {
+        "1": 9,
+        "2": 10
+    },
+    "winner": null
+}
