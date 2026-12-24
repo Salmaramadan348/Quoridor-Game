@@ -1,11 +1,10 @@
-
-import pygame
 import sys
 
+import pygame
+
 from ui.menu import MainMenu
-from ui.board_view import BoardView
+from ui.board_view import BoardView, SidePanel
 from ui.input_handler import InputHandler
-from ui.hud import HUD
 from ui.controller import GameController
 from ai.easy_player import easy_move
 from ai.medium_player import medium_move
@@ -16,18 +15,113 @@ WIDTH = 1100
 HEIGHT = 750
 FPS = 60
 
+# Difficulty chosen in the menu -> function(state) -> Move
+AI_PLAYERS = {
+    "Easy": easy_move,      # Member 4
+    "Medium": medium_move,  # Member 3 (minimax)
+    "Hard": hard_move,      # Member 3 (alpha-beta + iterative deepening)
+}
 
 
 def create_game_state():
 
-    # TODO:
-    # Import GameState from Member 1's implementation.
-    # Check whether its constructor requires a Board object
-    # or creates the Board internally.
-
+    # GameState() builds its own Board (no argument needed).
     from game.game_state import GameState
 
     return GameState()
+
+
+class GameSession:
+    """One game: connects input, controller, board view and side panel."""
+
+    def __init__(self, screen, config):
+
+        self.board_view = BoardView(screen)
+        self.panel = SidePanel(screen)
+        self.input_handler = InputHandler(self.board_view)
+
+        self.controller = GameController(
+            create_game_state(),
+            config,
+            ai_players=AI_PLAYERS
+        )
+
+    def new_game(self):
+
+        self.controller.reset(create_game_state())
+        self.input_handler.reset()
+
+    def handle_event(self, event):
+        """Return "quit", "menu" or None."""
+
+        if event.type == pygame.QUIT:
+            return "quit"
+
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_n:
+            self.new_game()
+            return None
+
+        # Side panel buttons
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+            action = self.panel.get_action(
+                event.pos, self.input_handler.mode
+            )
+
+            if action in ("move", "wall"):
+                self.input_handler.set_mode(action)
+
+            elif action == "rotate":
+                self.input_handler.rotate()
+
+            elif action == "new":
+                self.new_game()
+
+            elif action == "menu":
+                return "menu"
+
+            if action is not None:
+                return None
+
+        # Board input (mouse and keyboard)
+        move = self.input_handler.handle_event(event)
+
+        if move is not None:
+
+            if self.controller.human_move(move) and move[0] == "wall":
+                self.input_handler.set_mode("move")
+
+        return None
+
+    def update(self):
+
+        # Starts the AI in the background, then plays its answer. Never blocks.
+        self.controller.play_ai_turn()
+
+    def draw(self):
+
+        controller = self.controller
+        state = controller.get_state()
+
+        preview = self.input_handler.get_preview()
+
+        self.board_view.draw(
+            state,
+            controller.get_valid_moves()
+            if self.input_handler.mode == "move" else [],
+            preview,
+            controller.is_wall_legal(preview) if preview else True
+        )
+
+        self.panel.draw(
+            state.current_player(),
+            {1: state.walls_left(1), 2: state.walls_left(2)},
+            self.input_handler.mode,
+            message=controller.message,
+            winner=state.winner(),
+            thinking=controller.ai_thinking,
+            names=controller.names()
+        )
 
 
 def main():
@@ -40,79 +134,37 @@ def main():
 
     clock = pygame.time.Clock()
 
-    menu = MainMenu(screen)
-
-    config = menu.run()
-
-    if config is None:
-        pygame.quit()
-        sys.exit()
-
-    state = create_game_state()
-
-    board_view = BoardView(screen)
-
-    input_handler = InputHandler(board_view)
-
-    hud = HUD(screen)
-
-    controller = GameController(
-        state,
-        config,
-        ai_players={
-            "Easy": easy_move,
-            "Medium": medium_move,
-            "Hard": hard_move,
-        }
-    )
-
     running = True
 
     while running:
 
-        for event in pygame.event.get():
+        config = MainMenu(screen).run()
 
-            if event.type == pygame.QUIT:
-                running = False
+        if config is None:
+            break
 
-            # HUD events
-            action = hud.handle_event(event)
+        session = GameSession(screen, config)
 
-            if action == "quit":
-                running = False
+        playing = True
 
-            elif action == "reset":
+        while playing:
 
-                controller.reset(create_game_state())
-                input_handler.reset()
+            for event in pygame.event.get():
 
-            # Mouse and keyboard events
-            move = input_handler.handle_event(event)
+                result = session.handle_event(event)
 
-            if move is not None:
-                controller.make_move(move)
+                if result == "quit":
+                    running = playing = False
 
-        # AI turn
-        if controller.is_ai_turn():
-            controller.play_ai_turn()
+                elif result == "menu":
+                    playing = False
 
-        # Draw everything
-        state = controller.get_state()
+            session.update()
+            session.draw()
 
-        board_view.draw(
-            state,
-            controller.get_valid_moves(),
-            input_handler.get_preview()
-        )
+            pygame.display.flip()
 
-        hud.draw(
-            state,
-            controller.message
-        )
-
-        pygame.display.flip()
-
-        clock.tick(FPS)
+            clock.tick(FPS)
 
     pygame.quit()
     sys.exit()

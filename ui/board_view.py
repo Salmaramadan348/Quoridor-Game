@@ -1,4 +1,3 @@
-
 import pygame
 
 
@@ -21,6 +20,7 @@ class BoardView:
     CELL_EDGE = (92, 62, 140)
     VALID_FILL = (96, 48, 128)
     WALL = (255, 190, 232)
+    INVALID = (235, 87, 87)
 
     def __init__(self, screen):
 
@@ -153,7 +153,7 @@ class BoardView:
     # Main Board Drawing
     # -------------------------------------------------
 
-    def draw(self, state, valid_moves=None, preview=None):
+    def draw(self, state, valid_moves=None, preview=None, preview_valid=True):
 
         self.screen.blit(
             self.background,
@@ -183,11 +183,8 @@ class BoardView:
                     border_radius=10
                 )
 
-        # TODO: Get valid moves from GameController.
-        # TODO: Valid moves must come from the real game rules,
-        # including jumps and diagonal moves.
-
-        # Highlight valid moves
+        # Highlight valid moves (GameController gives the real pawn moves,
+        # jumps and diagonal jumps included)
         for move_type, position in valid_moves or []:
 
             if move_type == "move":
@@ -219,11 +216,9 @@ class BoardView:
         self.draw_walls(state)
         self.draw_pawns(state)
 
-        # TODO: Receive wall preview from GameController
-        # after validating the selected wall position.
-
+        # The controller validates the wall: green-ish = legal, red = illegal
         if preview is not None:
-            self.draw_wall_preview(preview)
+            self.draw_wall_preview(preview, preview_valid)
 
     # -------------------------------------------------
     # Board Frame
@@ -332,7 +327,7 @@ class BoardView:
                 border_radius=5
             )
 
-    def draw_wall_preview(self, wall):
+    def draw_wall_preview(self, wall, valid=True):
 
         rect = self.wall_rect(*wall)
 
@@ -343,7 +338,7 @@ class BoardView:
 
         pygame.draw.rect(
             ghost,
-            (*self.PURPLE_LIGHT, 190),
+            (*(self.PURPLE_LIGHT if valid else self.INVALID), 190),
             ghost.get_rect(),
             border_radius=5
         )
@@ -385,6 +380,10 @@ class SidePanel:
 
         self.font = pygame.font.SysFont(
             "segoeui", 17
+        )
+
+        self.big = pygame.font.SysFont(
+            "segoeui", 30, bold=True
         )
 
         half = (self.width - 12) // 2
@@ -434,13 +433,9 @@ class SidePanel:
                 if name == "rotate" and mode != "wall":
                     return None
 
-                # TODO:
-                # GameController handles the returned action:
-                # move   -> Change interaction mode
-                # wall   -> Change interaction mode
-                # rotate -> Rotate wall direction
-                # new    -> Reset game
-                # menu   -> Return to Main Menu
+                # ui/main.py executes the returned action:
+                # move / wall -> change interaction mode, rotate -> rotate the wall,
+                # new -> reset the game, menu -> back to the main menu
 
                 return name
 
@@ -490,7 +485,8 @@ class SidePanel:
     # Side Panel Drawing
     # -------------------------------------------------
 
-    def draw(self, current_player, walls_left, mode):
+    def draw(self, current_player, walls_left, mode,
+             message="", winner=None, thinking=False, notice="", names=None):
 
         colors = {
             1: BoardView.PINK,
@@ -500,8 +496,10 @@ class SidePanel:
         white = BoardView.WHITE
         x = self.x
 
-        # TODO: Receive current_player from GameController
-        # TODO: Receive walls_left from the real GameState
+        names = names or {}
+
+        def label(player):
+            return names.get(player, f"Player {player}")
 
         # ---------------------------------------------
         # Turn Card
@@ -524,7 +522,9 @@ class SidePanel:
         )
 
         self._text(
-            f"Player {current_player}'s turn",
+            "Game over" if winner is not None
+            else "Your turn" if label(current_player) == "You"
+            else f"{label(current_player)}'s turn",
             self.bold,
             white,
             midleft=(x + 54, turn.centery)
@@ -557,7 +557,7 @@ class SidePanel:
             )
 
             self._text(
-                f"Player {player}",
+                label(player),
                 self.bold,
                 white,
                 midleft=(x + 44, y + 25)
@@ -668,7 +668,85 @@ class SidePanel:
                 topleft=(x, 464 + i * 27)
             )
 
-        # TODO:
-        # Display winner/game-over information.
-        # Display AI thinking status when playing against AI.
-        # Display error messages for invalid actions.
+        self._draw_status(message, winner, thinking, notice, label)
+
+    # -------------------------------------------------
+    # Status area: winner, AI thinking, errors
+    # -------------------------------------------------
+
+    def _wrap(self, text, font, width):
+
+        lines, line = [], ""
+
+        for word in text.split():
+
+            trial = f"{line} {word}".strip()
+
+            if font.size(trial)[0] <= width or not line:
+                line = trial
+            else:
+                lines.append(line)
+                line = word
+
+        if line:
+            lines.append(line)
+
+        return lines
+
+    def _draw_status(self, message, winner, thinking, notice, label):
+
+        x, y = self.x, 560
+
+        if winner is not None:
+
+            box = pygame.Rect(x, y, self.width, 84)
+
+            self._box(box, self.CARD, (100, 220, 130))
+
+            self._text(
+                f"{label(winner)} won!",
+                self.big,
+                (100, 220, 130),
+                center=box.center
+            )
+
+            return
+
+        if thinking:
+
+            dots = "." * (1 + pygame.time.get_ticks() // 400 % 3)
+
+            self._text(
+                f"Computer is thinking{dots}",
+                self.bold,
+                BoardView.PINK_LIGHT,
+                topleft=(x, y)
+            )
+
+            y += 34
+
+        if message:
+
+            for line in self._wrap(message, self.bold, self.width):
+
+                self._text(
+                    line,
+                    self.bold,
+                    (255, 210, 100),
+                    topleft=(x, y)
+                )
+
+                y += 28
+
+        if notice:
+
+            for line in self._wrap(notice, self.font, self.width):
+
+                self._text(
+                    line,
+                    self.font,
+                    self.MUTED,
+                    topleft=(x, y + 4)
+                )
+
+                y += 22

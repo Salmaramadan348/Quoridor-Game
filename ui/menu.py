@@ -1,4 +1,3 @@
-
 import pygame
 
 
@@ -534,27 +533,19 @@ class MainMenu:
                     # ---------------------------------
                     # GAME MODE SELECTION
                     # UI selection is implemented.
-                    # TODO: Connect selected mode to
-                    # the corresponding game logic.
+                    # The chosen mode is returned in the config
+                    # and used by ui/main.py and GameController.
                     # ---------------------------------
 
                     for i, rect in enumerate(mode_rects):
                         if rect.collidepoint(event.pos):
                             self.selected_mode = i
 
-                            # TODO:
-                            # Connect Human vs Human mode
-                            # to the two-human game setup.
-                            #
-                            # TODO:
-                            # Connect Human vs Computer mode
-                            # to the AI game setup.
-
                     # ---------------------------------
                     # AI DIFFICULTY SELECTION
                     # UI selection is implemented.
-                    # TODO: Connect each level to its
-                    # corresponding AI strategy.
+                    # The level name is returned in the config;
+                    # ui/main.py maps it to the AI function.
                     # ---------------------------------
 
                     if self.selected_mode == 1:
@@ -562,16 +553,10 @@ class MainMenu:
                             if rect.collidepoint(event.pos):
                                 self.selected_level = i
 
-                                # TODO:
-                                # Easy   -> Easy AI strategy
-                                # Medium -> Medium AI strategy
-                                # Hard   -> Hard AI strategy
-
                     # ---------------------------------
                     # PLAY BUTTON
-                    # Selection data is returned.
-                    # TODO: Connect to Game Controller
-                    # and initialize the selected game.
+                    # Selection data is returned to ui/main.py,
+                    # which creates the GameController.
                     # ---------------------------------
 
                     if play_rect.collidepoint(event.pos):
