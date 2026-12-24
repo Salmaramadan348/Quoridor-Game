@@ -1,0 +1,2 @@
+positions_tested,depth,avg_minimax_nodes,avg_alphabeta_nodes,avg_node_reduction_pct,avg_minimax_time_s,avg_alphabeta_time_s,avg_speedup,all_scores_match
+24,3,911.46,124.71,86.32,3.6955,0.7801,4.74,True

@@ -1,0 +1,6 @@
+matchup,ai_a,ai_b,games,ai_a_wins,ai_b_wins,draws,ai_a_win_rate_pct,ai_b_win_rate_pct,avg_plies,avg_duration_s
+Easy vs Medium,Easy,Medium,50,0,50,0,0.0,100.0,21.26,36.18
+Easy vs Hard,Easy,Hard,50,0,50,0,0.0,100.0,20.86,7.69
+Medium vs Hard,Medium,Hard,50,19,31,0,38.0,62.0,57.36,70.51
+Hard vs Random,Hard,Random,50,50,0,0,100.0,0.0,21.5,8.04
+Hard vs Greedy,Hard,Greedy,50,50,0,0,100.0,0.0,18.5,8.85

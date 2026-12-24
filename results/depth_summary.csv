@@ -1,0 +1,2 @@
+positions_tested,time_limit_s,avg_depth,median_depth,min_depth,max_depth,avg_nodes_visited,avg_elapsed_time_s,max_elapsed_time_s
+24,2.0,1.62,1.5,1,3,103.83,1.0103,2.0822
