@@ -5,7 +5,7 @@ A Python-based implementation of the classic **Quoridor** strategy board game us
 **Course:** CSE472s – Artificial Intelligence (Ain Shams University)  
 **Semester:** Fall 2026  
 **Repository:** [https://github.com/Salmaramadan348/Quoridor-Game](https://github.com/Salmaramadan348/Quoridor-Game)  
-**Live Demo Video:** **[(https://drive.google.com/drive/u/0/folders/1j7WH8UvLSpEg2bUqBEZ6VD-2tFoiWkHW)]**
+**Live Demo Video:** [Watch Demo Video on Google Drive](https://drive.google.com/file/d/1u0zm3I68YQZ_2LfAeUCjsdMgX2TK8f50/view?usp=drive_link)
 
 ---
 
@@ -181,7 +181,7 @@ python -m experiments.weight_example
 
 ## Screenshots & Demo Video
 
-- **Live Demo Video (3–5 minutes):** **[INSERT DEMO VIDEO LINK HERE]**
+- **Live Demo Video (3–5 minutes):** [Watch Demo Video on Google Drive](https://drive.google.com/file/d/1u0zm3I68YQZ_2LfAeUCjsdMgX2TK8f50/view?usp=drive_link)
 
 > **Screenshots (Add GUI screenshots before final submission):**
 > - Main Menu: `[INSERT SCREENSHOT: assets/menu_screenshot.png]`
@@ -194,10 +194,10 @@ python -m experiments.weight_example
 
 | Role | Responsibility | Name | Student ID |
 |---|---|---|---|
-| **Member 1** | Game Engine (Rules & Path-finding) | `[Name]` | `[ID]` |
-| **Member 2** | GUI (Pygame) | `[Name]` | `[ID]` |
-| **Member 3** | Search Algorithms (Medium & Hard AI) | `[Name]` | `[ID]` |
-| **Member 4** | Evaluation Function & Easy AI | `[Name]` | `[ID]` |
+| **Member 1** | Game Engine (Rules & Path-finding) | Doha Mohamed Shafiq Abdelslam Habib | 2200911 |
+| **Member 2** | GUI (Pygame) | salma ramadan mohamed mahmoud Ghonim | 2200381 |
+| **Member 3** | Search Algorithms (Medium & Hard AI) | Nour Ali Abd ElRahman Mohamed ElHelw | 2200292 |
+| **Member 4** | Evaluation Function & Easy AI | Aaesha Mahmod Bedair Ahmed Ameen | 2200510 |
 | **Member 5** | Experiments, Documentation & Repository | Aya Mohamed Mohamed Kamel | 2200716 |
 
 ---
